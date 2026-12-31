@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101522"><meta name="description" content="Découvre un mot japonais à la fois avec Nihongo Flow.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>Nihongo Flow</title>
+<style>
+:root{color-scheme:dark;--bg:#101522;--panel:#192235;--muted:#9ba9bd;--text:#f4f7fb;--accent:#a7e0ca;--line:#2c3a50}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% -10%,#293954 0,#101522 55%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;display:flex;justify-content:center}
+.app{width:min(100%,520px);min-height:100svh;padding:calc(22px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}.brand{font-weight:750;letter-spacing:.02em;font-size:19px}.brand span{color:var(--accent)}.iconbtn{border:1px solid var(--line);background:#192235;color:var(--text);width:43px;height:43px;border-radius:14px;font-size:18px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:center}.word-card{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:25px 16px 35px;min-height:390px}
+.jp{font-size:clamp(54px,15vw,82px);font-weight:650;letter-spacing:.03em;line-height:1.2;margin:25px 0 10px}.kana{font-size:clamp(22px,6vw,29px);color:#c3d0e2;margin:0 0 8px}.romaji{font-size:18px;color:var(--accent);letter-spacing:.04em;margin:0 0 24px}.meaning{font-size:clamp(21px,5.5vw,27px);font-weight:650;line-height:1.35;max-width:390px}.tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}.tag{border:1px solid var(--line);border-radius:100px;padding:7px 12px;color:#b5c3d5;font-size:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.btn{border:0;border-radius:17px;padding:17px 15px;font-size:16px;font-weight:700;cursor:pointer}.primary{background:var(--accent);color:#10221d}.secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}.bottom{display:flex;justify-content:center;gap:22px;color:var(--muted);font-size:12px;margin-top:10px}.bottom button{background:none;border:0;color:inherit;font:inherit;padding:8px;cursor:pointer}
+.panel{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:15px}.panel.open{display:block}.panel h2{font-size:15px;margin:0 0 12px}.favitem{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.favitem small{display:block;color:var(--muted);margin-top:3px}.empty{color:var(--muted);font-size:13px}.toast{position:fixed;bottom:calc(95px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#f4f7fb;color:#111827;border-radius:100px;padding:10px 15px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
+@media(min-height:800px){.word-card{padding-bottom:65px}}button:focus-visible{outline:3px solid white;outline-offset:3px}
+</style></head>
+<body><main class="app">
+<header><div class="brand">Nihongo <span>Flow</span></div><button class="iconbtn" id="sound" aria-label="Écouter la prononciation" title="Écouter">🔊</button></header>
+<div class="eyebrow" id="counter">UN MOT À LA FOIS · 日本語</div>
+<section class="word-card" aria-live="polite">
+<div class="eyebrow" id="category">NATURE · NOM</div>
+<div class="jp" id="kanji">木漏れ日</div><div class="kana" id="kana">こもれび</div><div class="romaji" id="romaji">Komorebi</div>
+<div class="meaning" id="meaning">Lumière du soleil filtrant à travers les feuilles</div>
+<div class="tags"><span class="tag" id="type">Nom</span><span class="tag">Japonais → Français</span></div>
+</section>
+<div class="actions"><button class="btn secondary" id="favorite">♡ Favori</button><button class="btn primary" id="next">Mot suivant&nbsp; →</button></div>
+<div class="bottom"><button id="showFav">☆ Mes favoris</button><button id="repeat">↻ Revoir ce mot</button></div>
+<section class="panel" id="favorites"><h2>Mes mots favoris</h2><div id="favList"></div></section>
+<section class="panel" id="help"><h2>À propos</h2><p class="empty">Une petite découverte de japonais à chaque pression. Les mots sont tirés d'une collection intégrée et le tirage évite les répétitions avant d'avoir parcouru la collection.</p><p class="empty">Astuce : utilise le bouton 🔊 pour écouter la lecture japonaise si une voix japonaise est disponible sur ton téléphone.</p></section>
+</main><div class="toast" id="toast"></div>
+<script src="words.js"></script><script>
+const $=id=>document.getElementById(id);
+let current=null, remaining=[], seen=0;
+const readStore=(key)=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}};
+let favorites=readStore("nf-favorites");
+function shuffle(){remaining=WORDS.map((_,i)=>i).filter(i=>!current||WORDS[i].kanji!==current.kanji);for(let i=remaining.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[remaining[i],remaining[j]]=[remaining[j],remaining[i]]}}
+function display(w){current=w;$("kanji").textContent=w.kanji;$("kana").textContent=w.kana;$("romaji").textContent=w.romaji;$("meaning").textContent=w.meaning;$("category").textContent=w.category.toUpperCase()+" · "+w.type.toUpperCase();$("type").textContent=w.type;$("counter").textContent="DÉCOUVERTE N° "+(++seen)+" · 日本語";$("favorite").textContent=isFav(w)?"♥ Enregistré":"♡ Favori";$("favorite").classList.toggle("primary",isFav(w))}
+function next(){if(!remaining.length)shuffle();let i=remaining.pop();display(WORDS[i])}
+function isFav(w){return favorites.some(x=>x.kanji===w.kanji&&x.kana===w.kana)}
+function saveFav(){if(!current)return;if(isFav(current))favorites=favorites.filter(x=>!(x.kanji===current.kanji&&x.kana===current.kana));else favorites.unshift(current);localStorage.setItem("nf-favorites",JSON.stringify(favorites));display(current);renderFavs();toast(isFav(current)?"Ajouté aux favoris":"Retiré des favoris")}
+function renderFavs(){let root=$("favList");root.innerHTML="";if(!favorites.length){root.innerHTML='<p class="empty">Aucun favori pour le moment.</p>';return}favorites.forEach(w=>{let row=document.createElement("div");row.className="favitem";let left=document.createElement("div");left.innerHTML=`<strong>${w.kanji} · ${w.kana}</strong><small>${w.romaji} — ${w.meaning}</small>`;let b=document.createElement("button");b.className="iconbtn";b.textContent="×";b.setAttribute("aria-label","Retirer");b.onclick=()=>{favorites=favorites.filter(x=>x!==w);localStorage.setItem("nf-favorites",JSON.stringify(favorites));renderFavs();if(current)display(current)};row.append(left,b);root.append(row)})}
+function speak(){if(!current||!("speechSynthesis"in window)){toast("Audio non disponible sur ce navigateur");return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(current.kana);u.lang="ja-JP";u.rate=.88;let voices=speechSynthesis.getVoices();let v=voices.find(x=>x.lang.toLowerCase().startsWith("ja"));if(v)u.voice=v;speechSynthesis.speak(u)}
+let toastTimer;function toast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),1700)}
+$("next").onclick=next;$("favorite").onclick=saveFav;$("sound").onclick=speak;$("repeat").onclick=speak;
+$("showFav").onclick=()=>{$("favorites").classList.toggle("open");$("help").classList.remove("open");renderFavs()};
+$("counter").onclick=()=>{$("help").classList.toggle("open");$("favorites").classList.remove("open")};
+if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+shuffle();display(WORDS[remaining.pop()]);
+</script></body></html>
